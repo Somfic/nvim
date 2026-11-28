@@ -1,24 +1,66 @@
 -- UI settings: where they're remembered, the simple ones (borders, line numbers),
 -- and a menu over all of them (<leader>u. or :UI).
 --
--- Everything is kept in one file, ~/.local/state/nvim/ui.json, read on startup and
--- rewritten whenever a setting changes.
+-- Preferences are kept in ui.json in this repo (next to init.lua), so they're
+-- synced with the config: read on startup, rewritten whenever one changes, one
+-- setting per line so diffs are readable. Caches Neovim can rebuild (which themes
+-- are dark or light) stay out of the repo, in ~/.local/state/nvim/ui-cache.json.
 local M = {}
 
 local state = vim.fn.stdpath("state")
-local file = state .. "/ui.json"
-local data
+local stores = {
+    prefs = { file = vim.fn.stdpath("config") .. "/ui.json" },
+    cache = { file = state .. "/ui-cache.json" },
+}
+local cache_keys = { theme_modes = true }
 
-local function load()
-    if data then return data end
-    data = {}
-    local f = io.open(file, "r")
-    if f then
-        local ok, decoded = pcall(vim.json.decode, f:read("*a"))
-        f:close()
-        if ok and type(decoded) == "table" then data = decoded end
+local function read_json(path)
+    local f = io.open(path, "r")
+    if not f then return nil end
+    local ok, decoded = pcall(vim.json.decode, f:read("*a"))
+    f:close()
+    return ok and type(decoded) == "table" and decoded or nil
+end
+
+-- Pretty enough to diff: sorted keys, one per line (values are flat, or the cache)
+local function encode(data)
+    local keys = vim.tbl_keys(data)
+    table.sort(keys)
+    local lines = {}
+    for i, key in ipairs(keys) do
+        lines[i] = ("  %s: %s%s"):format(vim.json.encode(key), vim.json.encode(data[key]), i < #keys and "," or "")
     end
-    return data
+    return "{\n" .. table.concat(lines, "\n") .. "\n}\n"
+end
+
+local function write(store)
+    local f = io.open(store.file, "w")
+    if f then
+        f:write(encode(store.data))
+        f:close()
+    end
+end
+
+local function load(store)
+    if store.data then return store.data end
+    store.data = read_json(store.file)
+    if not store.data then
+        -- before this, everything was in ~/.local/state/nvim/ui.json: take this
+        -- store's part of it
+        store.data = {}
+        local old = read_json(state .. "/ui.json")
+        if old then
+            for key, value in pairs(old) do
+                if (cache_keys[key] ~= nil) == (store == stores.cache) then store.data[key] = value end
+            end
+            if next(store.data) then write(store) end
+        end
+    end
+    return store.data
+end
+
+local function store_of(key)
+    return cache_keys[key] and stores.cache or stores.prefs
 end
 
 -- Settings that used to have a file of their own; read once if ui.json lacks them.
@@ -30,7 +72,7 @@ local legacy = {
 }
 
 function M.get(key, default)
-    local d = load()
+    local d = load(store_of(key))
     if d[key] == nil and legacy[key] then
         local f = io.open(state .. "/" .. legacy[key], "r")
         if f then
@@ -45,14 +87,11 @@ function M.get(key, default)
 end
 
 function M.set(key, value)
-    local d = load()
+    local store = store_of(key)
+    local d = load(store)
     if type(value) ~= "table" and d[key] == value then return end
     d[key] = value
-    local f = io.open(file, "w")
-    if f then
-        f:write(vim.json.encode(d))
-        f:close()
-    end
+    write(store)
 end
 
 -- Plugins can only be loaded once lazy has read all the specs, so settings that

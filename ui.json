@@ -1,0 +1,16 @@
+{
+  "background": "dark",
+  "border": "single",
+  "colorscheme": "github_dark_dimmed",
+  "cursor": "off",
+  "focus": "on",
+  "guide": "off",
+  "gutter": "compact",
+  "numbers": "none",
+  "search_look": "top",
+  "slide": "on",
+  "statusline": "minimal",
+  "tabs": "picker",
+  "transparent": true,
+  "windows": "on"
+}
