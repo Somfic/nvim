@@ -3,7 +3,7 @@
 -- padding, the theme's background as kitty's own (it fills the leftover pixels
 -- around the cell grid), and full opacity (kitty's opacity only covers its own
 -- background, so a see-through edge would remain). Re-applied whenever
--- lua/theme.lua changes the theme or its transparency; all reset on exit/suspend.
+-- lua/ui/theme.lua changes the theme or its transparency; all reset on exit/suspend.
 --
 -- The background is set with OSC 11 (this window only, no permission needed).
 -- Padding and opacity go over kitty's socket: `kitty @` over the tty doesn't work

@@ -1,4 +1,4 @@
--- Terminals on top of Snacks.terminal (snacks.lua). A terminal is identified by its
+-- Terminals on top of Snacks.terminal (lua/plugins/snacks.lua). A terminal is identified by its
 -- cmd/cwd/env/count, so each layout and each named terminal gets its own count.
 local FLOAT, HORIZONTAL, VERTICAL = 1, 2, 3
 local first_named = 100

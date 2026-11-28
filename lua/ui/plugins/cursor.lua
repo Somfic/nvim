@@ -1,4 +1,4 @@
--- Cursor animation only; smooth scrolling is snacks.scroll (snacks.lua)
+-- Cursor animation only; smooth scrolling is snacks.scroll (lua/plugins/snacks.lua)
 return {
     {
         "echasnovski/mini.animate",

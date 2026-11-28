@@ -6,7 +6,6 @@ require('autocmd.auto_save')
 require('autocmd.auto_create_directory')
 require('autocmd.highlight_yank')
 require('autocmd.quit_with_q')
-require('autocmd.kitty_theme')
 require('autocmd.schedule_hints')
 require('graphql_schema')
 
@@ -23,7 +22,11 @@ if not vim.uv.fs_stat(lazy) then
   })
 end
 vim.opt.rtp:prepend(lazy)
-require("lazy").setup("plugins", {
+require("lazy").setup({
+  spec = {
+    { import = "plugins" },
+    { import = "ui.plugins" },
+  },
   ui = { border = "rounded" },
   rocks = { enabled = false }, -- no plugin here needs luarocks
   performance = {
@@ -39,5 +42,7 @@ require("lazy").setup("plugins", {
   },
 })
 
-require('theme')
+require('ui.kitty') -- before ui.theme, so it sees the first ThemeApplied
+require('ui.theme')
+require('ui.font')
 require('terminal')
