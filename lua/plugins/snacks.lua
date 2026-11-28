@@ -36,6 +36,32 @@ local function workspace_symbols()
     Snacks.picker.grep()
 end
 
+--- f: fuzzy search in the file, laid out per the Search look UI setting
+local function fuzzy_search()
+    Snacks.picker.lines({ title = "Search", layout = require("ui.settings").search_layout() })
+end
+
+--- / as a picker like f, but exact (not fuzzy): matching lines previewed in place.
+--- Confirming also makes the query Vim's search pattern, so n/N, the match
+--- highlights and hlslens' counter carry on from there.
+local function search()
+    Snacks.picker.lines({
+        title = "Search",
+        layout = require("ui.settings").search_layout(),
+        matcher = { fuzzy = false },
+        confirm = function(picker, item)
+            local query = picker.input.filter.pattern
+            Snacks.picker.actions.jump(picker, item, { name = "jump" })
+            if query == "" then return end
+            -- literal (\V); 'ignorecase' + 'smartcase' apply as for a typed /
+            vim.fn.setreg("/", "\\V" .. query:gsub("\\", "\\\\"))
+            vim.fn.histadd("search", vim.fn.getreg("/"))
+            vim.v.hlsearch = 1
+            pcall(function() require("hlslens").start() end)
+        end,
+    })
+end
+
 return {
     "folke/snacks.nvim",
     priority = 1000,
@@ -44,7 +70,11 @@ return {
         { "<leader>ff", pick(find_files),          desc = "Find files" },
         { "<leader>fg", pick("grep"),              desc = "Live grep" },
         { "<leader>fb", pick("buffers"),           desc = "Find buffers" },
-        { "<leader>fh", pick("lines"),             desc = "Fuzzy find in buffer" },
+        { "<leader>fh", pick(fuzzy_search),        desc = "Fuzzy find in buffer" },
+        -- normal mode only: after an operator (df, d/, ...) and in visual mode f and
+        -- / are still Vim's own
+        { "f",          pick(fuzzy_search),        desc = "Search in file (fuzzy)" },
+        { "/",          pick(search),              desc = "Search in file (exact)" },
         { "<leader>fs", pick("lsp_symbols"),       desc = "Document symbols" },
         { "<leader>fw", pick("grep_word"),         desc = "Grep word under cursor", mode = { "n", "x" } },
         { "<leader>fS", pick(workspace_symbols),   desc = "Workspace symbols (LSP, fallback live grep)" },
@@ -118,6 +148,34 @@ return {
     },
     config = function(_, opts)
         require("snacks").setup(opts)
+
+        -- Line rows (f, /, r) number lines as the Line numbers UI setting does,
+        -- relative to where the cursor was when the picker opened
+        Snacks.picker.format.lines = function(item, picker)
+            if not picker.ui_cursor then
+                picker.ui_cursor = vim.api.nvim_win_get_cursor(picker.main)[1]
+            end
+            local ret = {}
+            local number = require("ui.settings").line_number(item.idx, picker.ui_cursor)
+            local offset = 0
+            if number then
+                local width = #tostring(vim.api.nvim_buf_line_count(item.buf))
+                local text = Snacks.picker.util.align(number, width, { align = "right" })
+                ret[#ret + 1] = { text, "LineNr", virtual = true }
+                ret[#ret + 1] = { "  ", virtual = true }
+                offset = #text + 2
+            end
+            ret[#ret + 1] = { item.text }
+            for _, extmark in ipairs(item.highlights or {}) do
+                extmark = vim.deepcopy(extmark)
+                if type(extmark[1]) ~= "string" then
+                    extmark.col = extmark.col + offset
+                    if extmark.end_col then extmark.end_col = extmark.end_col + offset end
+                end
+                ret[#ret + 1] = extmark
+            end
+            return ret
+        end
 
         -- File rows show the name, then the directory right-aligned at the far edge
         -- (snacks puts it straight after the name). Not for rows that go on to show

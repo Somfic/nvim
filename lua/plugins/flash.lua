@@ -2,7 +2,11 @@
 return {
     "folke/flash.nvim",
     event = "VeryLazy",
-    opts = {},
+    opts = {
+        -- f/F/t/T stay plain Vim (f in normal mode searches the file instead,
+        -- lua/plugins/snacks.lua)
+        modes = { char = { enabled = false } },
+    },
     keys = {
         { "s",     function() require("flash").jump() end,              mode = { "n", "x", "o" }, desc = "Flash jump" },
         { "S",     function() require("flash").treesitter() end,        mode = { "n", "x", "o" }, desc = "Flash treesitter select" },

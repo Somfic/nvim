@@ -154,6 +154,42 @@ option({
     end,
 })
 
+-- A line's number as the Line numbers setting would show it, for lists of lines
+-- (the f / r pickers): `cursor` is the line the cursor was on. nil: no number
+-- column at all; "": this line's number is blank.
+function M.line_number(lnum, cursor)
+    local mode = M.get("numbers", "none")
+    if mode == "none" then return nil end
+    if mode == "absolute" or lnum == cursor and mode ~= "relative" then return tostring(lnum) end
+    if mode == "current" then return "" end
+    return tostring(math.abs(lnum - cursor))
+end
+
+-- Search look: the layout of the in-file search pickers (f, /, r)
+local search_layouts = {
+    -- the usual list + preview pane (snacks' line search previews in the code
+    -- window instead; put the pane back)
+    side = { preset = "default", config = function(layout) layout.preview = nil end },
+    top = { preset = "vscode", preview = "main" },
+    bottom = { preset = "ivy", preview = "main" },
+}
+function M.search_layout()
+    return vim.deepcopy(search_layouts[M.get("search_look", "bottom")] or search_layouts.bottom)
+end
+
+option({
+    key = "search_look",
+    name = "Search look",
+    map = "<leader>u/",
+    default = "bottom",
+    choices = {
+        { text = "bottom", desc = "panel along the bottom, the code window previews" },
+        { text = "top", desc = "dropdown at the top, the code window previews" },
+        { text = "side", desc = "list left, preview pane right, like other pickers" },
+    },
+    apply = function() end, -- read when a search opens
+})
+
 -- Animations (lua/ui/plugins/cursor.lua, animations.lua; lua/ui/flash.lua).
 -- Each plugin is loaded the first time its setting is on.
 
@@ -443,6 +479,7 @@ local entries = {
     { name = "Cursor", map = "<leader>uC", value = function() return M.get("cursor", "glide") end },
     { name = "Window animations", map = "<leader>uw", value = function() return M.get("windows", "off") end },
     { name = "Edit flashes", map = "<leader>ue", value = function() return M.get("flashes", "animated") end },
+    { name = "Search look", map = "<leader>u/", value = function() return M.get("search_look", "bottom") end },
     { name = "Tabs", map = "<leader>u<Tab>", value = function() return M.get("tabs", "classic") end },
     { name = "Tab slide", map = "<leader>uT", value = function() return M.get("slide", "on") end },
     { name = "Focus", map = "<leader>uD", value = function() return M.get("focus", "off") end },

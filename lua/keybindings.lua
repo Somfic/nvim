@@ -101,3 +101,13 @@ maps("v", {
   { "<A-j>", ":m '>+1<cr>gv=gv", "Move selection down" },
   { "<A-k>", ":m '<-2<cr>gv=gv", "Move selection up" },
 })
+
+-- r: replace in this file, in pickers like f and / (lua/replace.lua). (Vim's r,
+-- replace one character, is given up for this; r after an operator is still
+-- flash's remote.)
+vim.keymap.set("n", "r", function() require("replace").open() end, { desc = "Replace in file" })
+
+-- F / R: search / replace everywhere (the project), like f / r (lua/replace.lua).
+-- Normal mode only: after an operator or in visual mode F and R keep their meaning.
+vim.keymap.set("n", "F", function() require("replace").search_all() end, { desc = "Search everywhere" })
+vim.keymap.set("n", "R", function() require("replace").open_all() end, { desc = "Replace everywhere" })
