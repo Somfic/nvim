@@ -1,32 +1,58 @@
--- Right edge of each window: a slim scrollbar (satellite) or a VS Code style
--- minimap (neominimap), both marking diagnostics, git changes and search hits.
--- <leader>um switches between them; the choice is remembered across restarts.
+-- Right edge of each window: a VS Code style minimap (neominimap), a slim
+-- scrollbar (satellite), or nothing. Both mark diagnostics, git changes and search
+-- hits. <leader>um picks one with live preview; remembered across restarts.
 local state_file = vim.fn.stdpath("state") .. "/right_gutter"
+
+local modes = {
+    { text = "minimap", desc = "Code overview, VS Code style" },
+    { text = "compact", desc = "Slim scrollbar" },
+    { text = "none", desc = "Nothing" },
+}
 
 local function read_mode()
     local f = io.open(state_file, "r")
-    if not f then return "scrollbar" end
+    if not f then return "compact" end
     local mode = vim.trim(f:read("*a"))
     f:close()
-    return mode == "minimap" and "minimap" or "scrollbar"
+    if mode == "scrollbar" then return "compact" end -- its old name
+    for _, m in ipairs(modes) do
+        if m.text == mode then return mode end
+    end
+    return "compact"
 end
 
 local mode = read_mode()
 
-local function switch()
-    mode = mode == "minimap" and "scrollbar" or "minimap"
-    if mode == "minimap" then
+local function apply(m)
+    if m == "minimap" then
         pcall(vim.cmd, "SatelliteDisable")
         vim.cmd("Neominimap Enable")
-    else
+    elseif m == "compact" then
         vim.cmd("Neominimap Disable")
         pcall(vim.cmd, "SatelliteEnable")
+    else
+        vim.cmd("Neominimap Disable")
+        pcall(vim.cmd, "SatelliteDisable")
     end
-    local f = io.open(state_file, "w")
-    if f then
-        f:write(mode)
-        f:close()
-    end
+end
+
+local function pick()
+    local before = mode
+    require("ui.select")({
+        title = "Right gutter",
+        items = modes,
+        current = mode,
+        preview = function(item) apply(item.text) end,
+        confirm = function(item)
+            mode = item.text
+            local f = io.open(state_file, "w")
+            if f then
+                f:write(mode)
+                f:close()
+            end
+        end,
+        cancel = function() apply(before) end,
+    })
 end
 
 return {
@@ -42,7 +68,7 @@ return {
                     gitsigns = { signs = { add = "│", change = "│", delete = "│" } },
                 },
             })
-            if mode == "minimap" then vim.cmd("SatelliteDisable") end
+            if mode ~= "compact" then vim.cmd("SatelliteDisable") end
         end,
     },
 
@@ -51,7 +77,7 @@ return {
         version = "v3.x.x",
         lazy = false, -- does its own lazy loading
         keys = {
-            { "<leader>um", switch, desc = "Switch scrollbar / minimap" },
+            { "<leader>um", pick, desc = "Minimap / scrollbar (live preview)" },
         },
         init = function()
             vim.g.neominimap = {

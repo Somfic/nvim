@@ -166,50 +166,24 @@ function M.pick()
         return notify("No monospace fonts found", vim.log.levels.WARN)
     end
     local current_ps, restore = snapshot(term)
-    local set = term == "kitty" and kitty_set or iterm_set
-
-    -- current font first, so opening the picker previews no change
+    local current
     local items = {}
     for _, font in ipairs(fonts) do
-        local item = { text = font.name, font = font }
-        if current_ps and font.ps == current_ps then
-            table.insert(items, 1, item)
-        else
-            table.insert(items, item)
-        end
+        table.insert(items, { text = font.name, font = font })
+        if current_ps and font.ps == current_ps then current = font.name end
     end
-
-    -- live preview, debounced so scrolling through doesn't reload on every step
-    local timer = assert(vim.uv.new_timer())
-    local shown = items[1].font
-    local confirmed = false
-    Snacks.picker.pick({
+    local set = term == "kitty" and kitty_set or iterm_set
+    require("ui.select")({
         title = "Font",
         items = items,
-        format = "text",
-        preview = "none",
-        layout = { preset = "select" },
-        on_change = function(_, item)
-            if not item or item.font == shown then return end
-            timer:start(250, 0, vim.schedule_wrap(function()
-                shown = item.font
-                set(item.font)
-            end))
-        end,
-        confirm = function(picker, item)
-            confirmed = true
-            timer:stop()
-            picker:close()
-            if item and item.font ~= shown then set(item.font) end
-            if item then notify(item.font.name) end
-        end,
-        on_close = function()
-            timer:stop()
-            timer:close()
-            if not confirmed and shown ~= items[1].font then restore() end
-        end,
+        current = current,
+        delay = 250, -- each preview reloads the terminal's config
+        preview = function(item) set(item.font) end,
+        confirm = function(item) notify(item.font.name) end,
+        cancel = restore,
     })
 end
+
 vim.keymap.set("n", "<leader>uf", M.pick, { desc = "Font" })
 
 return M

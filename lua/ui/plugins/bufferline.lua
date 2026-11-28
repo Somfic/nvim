@@ -51,9 +51,13 @@ return {
             }
             local function mode_color()
                 local ok, lualine_hl = pcall(require, "lualine.highlight")
-                local bg = ok and (color("lualine_a" .. lualine_hl.get_mode_suffix(), "bg")
-                    or color("lualine_a_normal", "bg"))
-                return bg or color(fallback[vim.fn.mode():sub(1, 1)] or "Function", "fg")
+                -- the mode block's bg; its fg in styles without blocks (minimal)
+                local function mode_hl(attr)
+                    return color("lualine_a" .. lualine_hl.get_mode_suffix(), attr)
+                        or color("lualine_a_normal", attr)
+                end
+                local c = ok and (mode_hl("bg") or mode_hl("fg"))
+                return c or color(fallback[vim.fn.mode():sub(1, 1)] or "Function", "fg")
             end
 
             require("bufferline").setup({
@@ -66,7 +70,7 @@ return {
                     modified_icon = "", -- buffers are auto-saved
                     tab_size = 14,
                     diagnostics_indicator = function(_, level)
-                        local icons = { error = " ", warning = " " }
+                        local icons = { error = "\u{F057} ", warning = "\u{F071} " }
                         return icons[level] or ""
                     end,
                     always_show_bufferline = true,
@@ -74,7 +78,7 @@ return {
                     show_close_icon = false,
                     color_icons = true,
                     diagnostics = "nvim_lsp",
-                    icon_pinned = "",
+                    icon_pinned = "\u{F08D}",
                     show_duplicate_prefix = false,
                     sort_by = _G.bufferline_harpoon_sort,
                     -- Harpoon slot goes in the name, not `numbers`: bufferline pads
