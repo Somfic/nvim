@@ -179,7 +179,10 @@ function M.pick()
         current = current,
         delay = 250, -- each preview reloads the terminal's config
         preview = function(item) set(item.font) end,
-        confirm = function(item) notify(item.font.name) end,
+        confirm = function(item)
+            require("ui.settings").set("font", item.font.name)
+            notify(item.font.name)
+        end,
         cancel = restore,
     })
 end

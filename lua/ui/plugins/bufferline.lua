@@ -74,6 +74,8 @@ return {
                         return icons[level] or ""
                     end,
                     always_show_bufferline = true,
+                    -- shown or not by the Tabs UI setting (lua/ui/settings.lua)
+                    auto_toggle_bufferline = false,
                     show_buffer_close_icons = false,
                     show_close_icon = false,
                     color_icons = true,

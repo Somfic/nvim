@@ -78,8 +78,9 @@ maps("n", {
 
 -- buffer navigation
 maps("n", {
-  { "<Tab>",   "<cmd>BufferLineCycleNext<cr>", "Next buffer" },
-  { "<S-Tab>", "<cmd>BufferLineCyclePrev<cr>", "Previous buffer" },
+  -- what these do depends on the Tabs UI setting (lua/ui/settings.lua)
+  { "<Tab>", function() require("ui.settings").tab(1) end, "Next buffer" },
+  { "<S-Tab>", function() require("ui.settings").tab(-1) end, "Previous buffer" },
   { "d<Tab>",  "<cmd>bd<cr>",                  "Delete buffer" },
 })
 

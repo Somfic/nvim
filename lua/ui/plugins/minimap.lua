@@ -1,7 +1,6 @@
 -- Right edge of each window: a VS Code style minimap (neominimap), a slim
 -- scrollbar (satellite), or nothing. Both mark diagnostics, git changes and search
 -- hits. <leader>um picks one with live preview; remembered across restarts.
-local state_file = vim.fn.stdpath("state") .. "/right_gutter"
 
 local modes = {
     { text = "minimap", desc = "Code overview, VS Code style" },
@@ -10,10 +9,7 @@ local modes = {
 }
 
 local function read_mode()
-    local f = io.open(state_file, "r")
-    if not f then return "compact" end
-    local mode = vim.trim(f:read("*a"))
-    f:close()
+    local mode = require("ui.settings").get("gutter", "compact")
     if mode == "scrollbar" then return "compact" end -- its old name
     for _, m in ipairs(modes) do
         if m.text == mode then return mode end
@@ -45,11 +41,7 @@ local function pick()
         preview = function(item) apply(item.text) end,
         confirm = function(item)
             mode = item.text
-            local f = io.open(state_file, "w")
-            if f then
-                f:write(mode)
-                f:close()
-            end
+            require("ui.settings").set("gutter", mode)
         end,
         cancel = function() apply(before) end,
     })

@@ -1,4 +1,5 @@
--- Cursor animation only; smooth scrolling is snacks.scroll (lua/plugins/snacks.lua)
+-- Cursor glide and window open/close/resize animations; smooth scrolling is
+-- snacks.scroll (lua/plugins/snacks.lua)
 return {
     {
         "echasnovski/mini.animate",
@@ -31,10 +32,15 @@ return {
             end
         end,
         config = function()
+            -- cursor glide and window animations are UI settings (lua/ui/settings.lua),
+            -- which flip these `enable`s live
+            local settings = require("ui.settings")
+            local windows = settings.get("windows", "off") == "on"
             local animate = require("mini.animate")
+            local quick = animate.gen_timing.exponential({ easing = "out", duration = 150, unit = "total" })
             animate.setup({
                 cursor = {
-                    enable = true,
+                    enable = settings.get("cursor", "glide") == "glide",
                     timing = animate.gen_timing.exponential({
                         easing = "out",
                         duration = 120,
@@ -47,9 +53,9 @@ return {
                     }),
                 },
                 scroll = { enable = false },
-                resize = { enable = false },
-                open = { enable = false },
-                close = { enable = false },
+                resize = { enable = windows, timing = quick },
+                open = { enable = windows, timing = quick },
+                close = { enable = windows, timing = quick },
             })
         end,
     },

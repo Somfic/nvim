@@ -36,24 +36,6 @@ local function workspace_symbols()
     Snacks.picker.grep()
 end
 
--- Colorschemes, previewed on the file being edited (at the cursor) instead of the
--- theme's own source; only installed theme plugins, not the dated nvim built-ins
-local function colorschemes()
-    local buf = vim.api.nvim_get_current_buf()
-    local is_file = vim.bo[buf].buftype == "" and vim.api.nvim_buf_get_name(buf) ~= ""
-    local cursor = vim.api.nvim_win_get_cursor(0)
-    Snacks.picker.colorschemes({
-        transform = function(item)
-            if vim.startswith(item.file, vim.env.VIMRUNTIME) then
-                return false
-            end
-            if is_file then
-                item.buf, item.file, item.pos = buf, nil, cursor
-            end
-        end,
-    })
-end
-
 return {
     "folke/snacks.nvim",
     priority = 1000,
@@ -69,7 +51,7 @@ return {
         { "<leader>fr", pick("recent"),            desc = "Recent files" },
         { "<leader>f.", pick("resume"),            desc = "Resume last picker" },
         { "<leader>fk", pick("keymaps"),           desc = "Find keymaps" },
-        { "<leader>uc", pick(colorschemes),        desc = "Colorscheme (live preview)" },
+        { "<leader>uc", function() require("ui.theme").pick() end, desc = "Theme: dark/light, then live preview" },
         { "gg",         function() Snacks.lazygit() end, desc = "LazyGit" },
         { "<leader>gg", function() Snacks.lazygit() end, desc = "LazyGit" },
         { "<leader>n",  function() Snacks.notifier.show_history() end, desc = "Notification history" },
@@ -79,6 +61,9 @@ return {
         picker = {
             enabled = true,
             ui_select = true, -- code actions etc.
+            -- list left, preview right, at any width (snacks stacks them when the
+            -- editor is under 120 columns)
+            layout = { preset = "default", cycle = true },
             formatters = {
                 file = { filename_first = true }, -- name first, directory dimmed after it
             },
@@ -127,8 +112,42 @@ return {
         terminal = { enabled = true },
         styles = {
             lazygit = { width = 0, height = 0 }, -- fullscreen (0 = full size)
-            notification = { border = "rounded" },
-            input = { border = "rounded" },
+            notification = { border = true }, -- true: follow 'winborder' (lua/ui/settings.lua)
+            input = { border = true },
         },
     },
+    config = function(_, opts)
+        require("snacks").setup(opts)
+
+        -- File rows show the name, then the directory right-aligned at the far edge
+        -- (snacks puts it straight after the name). Not for rows that go on to show
+        -- text (grep matches, LSP results), which the directory would cover.
+        local filename = Snacks.picker.format.filename
+        Snacks.picker.format.filename = function(item, picker)
+            local ret = filename(item, picker)
+            if item.line then return ret end
+            for _, part in ipairs(ret) do
+                if part.resolve then
+                    local resolve = part.resolve
+                    part.resolve = function(max_width)
+                        local out = {}
+                        for _, p in ipairs(resolve(max_width)) do
+                            if p[2] == "SnacksPickerDir" then
+                                out[#out + 1] = {
+                                    col = 0,
+                                    virt_text = { { p[1], "SnacksPickerDir" }, { " " } },
+                                    virt_text_pos = "right_align",
+                                    hl_mode = "combine",
+                                }
+                            else
+                                out[#out + 1] = p
+                            end
+                        end
+                        return out
+                    end
+                end
+            end
+            return ret
+        end
+    end,
 }

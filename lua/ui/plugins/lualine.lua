@@ -3,7 +3,6 @@
 -- lualine colors, so it follows theme switches.
 local c = require("config")
 
-local state_file = vim.fn.stdpath("state") .. "/statusline"
 
 local styles = {
     classic = "Blocks with thin dividers",
@@ -14,9 +13,7 @@ local styles = {
 local order = { "minimal", "bubbles", "slanted", "classic" }
 
 local function read_style()
-    local f = io.open(state_file, "r")
-    local style = f and vim.trim(f:read("*a"))
-    if f then f:close() end
+    local style = require("ui.settings").get("statusline", "minimal")
     return styles[style] and style or "minimal"
 end
 
@@ -94,11 +91,7 @@ end
 
 local function save(style)
     current = style
-    local f = io.open(state_file, "w")
-    if f then
-        f:write(style)
-        f:close()
-    end
+    require("ui.settings").set("statusline", style)
 end
 
 local function pick()

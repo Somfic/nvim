@@ -74,7 +74,8 @@ return {
     { "craftzdog/solarized-osaka.nvim", lazy = true },
     { "projekt0n/github-nvim-theme", name = "github-theme", lazy = true }, -- github_dark, github_dark_dimmed, ...
     { "Shatur/neovim-ayu", lazy = true },                 -- ayu-dark/mirage/light
-    { "ribru17/bamboo.nvim", lazy = true },
+    -- its variants (bamboo-multiplex, ...) need setup() to have run
+    { "ribru17/bamboo.nvim", lazy = true, config = function() require("bamboo").setup({}) end },
     { "savq/melange-nvim", lazy = true },
     { "Mofiqul/dracula.nvim", lazy = true },
     { "dgox16/oldworld.nvim", lazy = true },

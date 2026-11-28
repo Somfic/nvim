@@ -15,6 +15,7 @@ return {
         },
     },
     opts = {
-        highlight = { timer = 200 },
+        -- yank/paste flashes are lua/ui/flash.lua's (the "Edit flashes" UI setting)
+        highlight = { on_put = false, on_yank = false },
     },
 }
